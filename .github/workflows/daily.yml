@@ -1,3 +1,4 @@
+# Daily zone diff and probe. See README.md for the secrets and variables it needs.
 name: daily
 
 on:
