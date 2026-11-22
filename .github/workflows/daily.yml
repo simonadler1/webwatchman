@@ -1,0 +1,58 @@
+name: daily
+
+on:
+  schedule:
+    # CZDS zone files are complete after 06:00 UTC.
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      # Until CZDS credentials are added the job is a no-op, not a daily failure.
+      READY: ${{ secrets.CZDS_USERNAME != '' && secrets.CZDS_PASSWORD != '' }}
+    steps:
+      - if: env.READY != 'true'
+        run: echo "::notice::CZDS_USERNAME / CZDS_PASSWORD secrets are not set; nothing to do."
+      - uses: actions/checkout@v4
+        if: env.READY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.READY == 'true'
+        with:
+          node-version: 22
+
+      # Yesterday's domain lists and recent probe results live in the Actions
+      # cache, never in the repo. Caches are immutable, so each run saves a new
+      # key and restores the most recent one.
+      - uses: actions/cache/restore@v4
+        if: env.READY == 'true'
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - run: node pipeline/run.mjs
+        if: env.READY == 'true'
+        env:
+          CZDS_USERNAME: ${{ secrets.CZDS_USERNAME }}
+          CZDS_PASSWORD: ${{ secrets.CZDS_PASSWORD }}
+          INGEST_TOKEN: ${{ secrets.INGEST_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          CZDS_TLDS: ${{ vars.CZDS_TLDS }}
+          SORT_MEM: 6G
+
+      # Only saved when the run succeeded, so a failed run changes nothing.
+      - uses: actions/cache/save@v4
+        if: env.READY == 'true'
+        with:
+          path: state
+          key: state-${{ github.run_id }}

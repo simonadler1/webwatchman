@@ -1,0 +1,16 @@
+{
+  "name": "webwatchman",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "pipeline": "node pipeline/run.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.166.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

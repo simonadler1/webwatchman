@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webwatchman: a daily record of websites coming online</title>
+  <meta name="description" content="Newly registered domains, checked every day for a live website.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23e8a33d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/"><span class="lamp" aria-hidden="true"></span>Webwatchman</a>
+      <p class="tagline">A daily record of websites coming online.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav id="days" class="days" aria-label="Days"></nav>
+
+    <section id="empty" class="notice" hidden>
+      <h2>Nothing logged yet</h2>
+      <p>The first daily run only records a baseline of existing domains. New registrations appear from the second run onward.</p>
+    </section>
+
+    <section id="day" hidden>
+      <div class="dayhead">
+        <h1 id="dayTitle"></h1>
+        <a id="dump" class="dump" href="#">Download this day (.ndjson.gz)</a>
+      </div>
+      <dl id="stats" class="stats"></dl>
+
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search domain or title" autocomplete="off" spellcheck="false" aria-label="Search domain or title">
+        <select id="tld" aria-label="Filter by TLD"></select>
+        <span id="count" class="count"></span>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr><th>Domain</th><th>Title</th><th class="narrow">Server</th><th class="narrow">Online since</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <button id="more" class="more" hidden>Show more</button>
+    </section>
+
+    <section id="about" class="about">
+      <h2>About</h2>
+      <p>Once a day, Webwatchman compares each top-level domain's zone file with the previous day's copy. Every domain that is new gets a DNS lookup and one request to its home page. Domains that were not up yet are checked again 1, 3 and 7 days later.</p>
+      <p>A site is listed here when it answers with a real page. Parking pages, for-sale pages and default server pages are counted but not listed. Coverage is limited to generic TLDs whose registries share zone files through ICANN; country-code TLDs such as .de or .uk are not included.</p>
+      <p class="warn">These sites are unvetted. Newly registered domains are disproportionately used for phishing and malware, so open them with care.</p>
+      <p>Site operators: the checker identifies itself as <code>webwatchman</code> and makes at most a handful of requests to a domain in its first week, then never again.</p>
+    </section>
+  </main>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
