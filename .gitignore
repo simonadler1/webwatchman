@@ -5,3 +5,4 @@ state/
 out/
 *.zone.gz
 *.txt.gz
+.env
