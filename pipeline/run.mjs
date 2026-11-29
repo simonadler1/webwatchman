@@ -10,7 +10,7 @@
 //   STATE_DIR     where domain lists and recent results are kept (default ./state)
 //   OUT_DIR       when SITE_URL is unset, published files are written here (default ./out)
 //   CONCURRENCY   parallel probes (default 300)
-//   MAX_PROBES    cap on new domains probed per run (default 500000)
+//   MAX_PROBES    cap on new domains probed per run (default 1500000)
 //   SORT_MEM      sort buffer (default 1G)
 //   RUN_DATE      override the UTC date label, YYYY-MM-DD (testing)
 
@@ -25,7 +25,7 @@ const STATE_DIR = path.resolve(env.STATE_DIR || 'state');
 const OUT_DIR = path.resolve(env.OUT_DIR || 'out');
 const SITE_URL = (env.SITE_URL || '').replace(/\/+$/, '');
 const CONCURRENCY = Number(env.CONCURRENCY || 300);
-const MAX_PROBES = Number(env.MAX_PROBES || 500000);
+const MAX_PROBES = Number(env.MAX_PROBES || 1500000);
 const REPROBE_AFTER_DAYS = [1, 3, 7];
 const KEEP_RESULT_DAYS = 10;
 const USER_AGENT = `webwatchman/1.0 (+${SITE_URL || 'https://github.com'}/#about)`;
@@ -178,7 +178,17 @@ async function main() {
   for (const z of failed) console.log(`  ${z.tld}: ${z.note}`);
 }
 
-main().catch((err) => {
+// If a promise never settles, Node drains its event loop and exits 0 without
+// finishing. Make that a loud failure instead of a silent "success".
+let finished = false;
+process.on('exit', (code) => {
+  if (code === 0 && !finished) {
+    console.error('run: exited before finishing (a pending operation never completed)');
+    process.exitCode = 1;
+  }
+});
+
+main().then(() => { finished = true; }, (err) => {
   console.error(err);
   process.exit(1);
 });

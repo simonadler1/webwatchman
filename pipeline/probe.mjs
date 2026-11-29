@@ -10,6 +10,7 @@ const MAX_BODY = 64 * 1024;
 const MAX_HOPS = 5;
 const CONNECT_TIMEOUT_MS = 8000;
 const DOMAIN_DEADLINE_MS = 20000;
+const ITEM_CEILING_MS = 60000;
 
 const resolver = new Resolver({ timeout: 3000, tries: 2 });
 resolver.setServers(['1.1.1.1', '8.8.8.8']);
@@ -78,9 +79,11 @@ function get(url, userAgent, deadline) {
       res.on('end', done);
       res.on('error', done);
     });
-    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('timeout', () => { req.destroy(); settle(reject, new Error('timeout')); });
     req.on('error', (e) => settle(reject, e));
-    timer = setTimeout(() => req.destroy(new Error('deadline')), remaining);
+    // Reject directly: destroying a request after its response has started
+    // does not reliably emit an event, which would leave this promise hanging.
+    timer = setTimeout(() => { req.destroy(); settle(reject, new Error('deadline')); }, remaining);
   });
 }
 
@@ -174,10 +177,17 @@ export async function pool(items, concurrency, fn, label = 'probe') {
   const worker = async () => {
     while (next < items.length) {
       const i = next++;
+      let timer;
       try {
-        results[i] = await fn(items[i]);
+        // Hard ceiling per item, so one stuck lookup or socket can never stall the run.
+        results[i] = await Promise.race([
+          fn(items[i]),
+          new Promise((_, reject) => { timer = setTimeout(reject, ITEM_CEILING_MS, new Error('stuck')); }),
+        ]);
       } catch {
         results[i] = { state: 'unreachable' };
+      } finally {
+        clearTimeout(timer);
       }
       if (++done % 5000 === 0) console.log(`${label}: ${done}/${items.length}`);
     }
